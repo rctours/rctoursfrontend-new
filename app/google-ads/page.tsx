@@ -1,2126 +1,1473 @@
+
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { FaWhatsapp } from "react-icons/fa";
+import { useState, type FormEvent, type ChangeEvent } from "react";
 import {
-  ArrowRight,
-  BadgeCheck,
-  BusFront,
-  CalendarDays,
-  Car,
-  Check,
-  ChevronDown,
-  Clock3,
-  CreditCard,
-  Headphones,
-  MapPin,
-  MessageCircle,
-  Navigation,
   Phone,
-  Route,
+  MessageCircle,
+  MapPin,
+  CalendarDays,
+  Clock,
   ShieldCheck,
-  Star,
+  Plane,
+  Car,
   Users,
-  WalletCards,
-  X,
+  Route,
+  BriefcaseBusiness,
+  Trees,
+  ArrowRight,
+  CheckCircle2,
+  Headphones,
+  CreditCard,
+  Navigation,
+  ChevronDown,
+  Luggage,
+  Wallet,
+  Menu,
+  Star,
+  Send,
+  BadgeCheck,
+  CarFront,
+  CalendarCheck,
 } from "lucide-react";
 
-type ServiceType =
-  | "taxi"
-  | "airport"
-  | "outstation"
-  | "car-rental"
-  | "tempo-traveller"
-  | "jungle-safari";
+const PHONE = "+919172271464";
+const WHATSAPP = "919172271464";
 
-type TripType =
-  | "One Way"
-  | "Round Trip"
-  | "Local Rental"
-  | "Airport Transfer";
+const whatsappLink = (message: string) =>
+  `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`;
 
-type FormState = {
-  name: string;
-  mobile: string;
-  pickup: string;
-  destination: string;
-  returnTo: string;
-  date: string;
-  returnDate: string;
-  tripType: TripType;
-  passengers: string;
-  vehicle: string;
-  safariDestination: string;
-  safariGate: string;
-};
+function trackEvent(eventName: string) {
+  if (typeof window === "undefined") return;
 
-type ServiceData = {
-  badge: string;
-  title: string;
-  highlight: string;
-  description: string;
-  image: string;
-  cta: string;
-};
-
-const SERVICES: Record<ServiceType, ServiceData> = {
-  taxi: {
-    badge: "Trusted Taxi Service in Nagpur",
-    title: "Nagpur Taxi",
-    highlight: "For Every Journey",
-    description:
-      "Local taxi, airport transfer and outstation cab service with comfortable vehicles and direct booking support.",
-    image: "/services/cab-local.webp",
-    cta: "Get Best Fare",
-  },
-
-  airport: {
-    badge: "24×7 Nagpur Airport Taxi",
-    title: "Airport Pickup.",
-    highlight: "Without The Hassle.",
-    description:
-      "Reliable airport pickup and drop from Nagpur with comfortable cars and advance booking support.",
-    image: "/services/airport-taxi.webp",
-    cta: "Get Airport Fare",
-  },
-
-  outstation: {
-    badge: "Nagpur Outstation Taxi",
-    title: "Nagpur To Anywhere.",
-    highlight: "Travel Comfortably.",
-    description:
-      "One-way and round-trip taxi service for family trips, business travel, holidays and long-distance journeys.",
-    image: "/services/outstation-taxi.webp",
-    cta: "Get Outstation Fare",
-  },
-
-  "car-rental": {
-    badge: "Car Rental With Driver",
-    title: "Choose Your Car.",
-    highlight: "We Handle The Drive.",
-    description:
-      "Sedan, Ertiga, Rumion, Innova, Crysta and premium vehicles available with driver.",
-    image: "/car-hero.webp",
-    cta: "Check Car Availability",
-  },
-
-  "tempo-traveller": {
-    badge: "10–17 Seater Available",
-    title: "Travel Together.",
-    highlight: "Travel Comfortably.",
-    description:
-      "Tempo Traveller and Urbania options for family tours, group trips, weddings, corporate travel and pilgrimages.",
-    image: "/services/tempo-traveller.webp",
-    cta: "Check Traveller",
-  },
-
-  "jungle-safari": {
-    badge: "Nagpur Jungle Safari Cab",
-    title: "Nagpur To Jungle Safari.",
-    highlight: "Your Safari Starts Here.",
-    description:
-      "Cab service from Nagpur for Tadoba, Pench, Kanha, Satpura and popular safari gates.",
-    image: "/tours/tadoba1.webp",
-    cta: "Get Safari Fare",
-  },
-};
-
-const JUNGLES = [
-  {
-    name: "Tadoba",
-    sub: "Tiger Safari",
-    gates: ["Moharli Gate", "Navegaon Gate", "Kolsa Gate"],
-    image: "/tours/tadoba1.webp",
-  },
-  {
-    name: "Pench",
-    sub: "Wildlife Safari",
-    gates: ["Turia Gate", "Karmajhiri Gate", "Teliya"],
-    image: "/tours/pench1.webp",
-  },
-  {
-    name: "Kanha",
-    sub: "National Park",
-    gates: ["Khatia Gate", "Mukki Gate", "Sarhi Gate"],
-    image: "/tours/kanha.webp",
-  },
-  {
-    name: "Satpura",
-    sub: "Safari & Nature",
-    gates: ["Matkuli", "Madhai"],
-    image: "/tours/satpura.webp",
-  },
-];
-
-const FLEET = [
-  [
-    "Swift Dzire",
-    "Sedan",
-    "4+1",
-    "/swift-dzire.webp",
-  ],
-  [
-    "Maruti Ertiga",
-    "Family MUV",
-    "6+1",
-    "/ertiga.webp",
-  ],
-  [
-    "Toyota Rumion",
-    "Comfort MUV",
-    "6+1",
-    "/rumion.webp",
-  ],
-  [
-    "Innova",
-    "Premium MUV",
-    "6+1",
-    "/gallery/innova.webp",
-  ],
-  [
-    "Innova Crysta",
-    "Premium",
-    "6+1",
-    "/innova-crysta.webp",
-  ],
-  [
-    "Tempo Traveller",
-    "Group Travel",
-    "10–17",
-    "/traveller17.webp",
-  ],
-  [
-    "Force Urbania",
-    "Premium Group",
-    "10–17",
-    "/urbania.webp",
-  ],
-];
-
-const ROUTES = [
-  "Nagpur → Tadoba",
-  "Nagpur → Pench",
-  "Nagpur → Kanha",
-  "Nagpur → Satpura",
-  "Nagpur → Matkuli",
-  "Nagpur → Amravati",
-  "Nagpur → Chhindwara",
-  "Nagpur → Jabalpur",
-  "Nagpur → Pune",
-  "Nagpur → Mumbai",
-  "Nagpur → Hyderabad",
-  "Nagpur → Shirdi",
-];
-
-const FAQS = [
-  [
-    "Do you provide Nagpur to Tadoba taxi?",
-    "Yes. Cab service is available from Nagpur to Tadoba and nearby safari locations subject to vehicle availability.",
-  ],
-  [
-    "Can I book a round-trip taxi?",
-    "Yes. Select Round Trip and enter your destination, return location, journey date and return date. We will confirm the fare and vehicle.",
-  ],
-  [
-    "Can I book a taxi to Pench, Kanha or Satpura?",
-    "Yes. Enquiries can be made for Pench, Kanha, Satpura, Matkuli and other popular wildlife routes from Nagpur.",
-  ],
-  [
-    "Do you provide airport pickup and drop?",
-    "Yes. Nagpur Airport pickup and drop can be booked in advance.",
-  ],
-  [
-    "Do you provide Tempo Traveller?",
-    "Yes. 10 to 17 seater Tempo Traveller options are available depending on availability and trip requirement.",
-  ],
-];
-
-export default function GoogleAdsPage() {
-  const [service, setService] = useState<ServiceType>("taxi");
-  const [faqOpen, setFaqOpen] = useState<number | null>(null);
-  const [showForm, setShowForm] = useState(false);
-
-  const [form, setForm] = useState<FormState>({
-    name: "",
-    mobile: "",
-    pickup: "",
-    destination: "",
-    returnTo: "",
-    date: "",
-    returnDate: "",
-    tripType: "One Way",
-    passengers: "2 passengers",
-    vehicle: "Any Suitable Vehicle",
-    safariDestination: "",
-    safariGate: "",
-  });
-
-  const phoneNumber = "9172271464";
-  const phoneUrl = "tel:+919172271464";
-
-  const content = SERVICES[service];
-
-  const serviceName = useMemo(
-    () =>
-      ({
-        taxi: "Taxi Service in Nagpur",
-        airport: "Nagpur Airport Taxi",
-        outstation: "Nagpur Outstation Taxi",
-        "car-rental": "Car Rental in Nagpur",
-        "tempo-traveller": "Tempo Traveller in Nagpur",
-        "jungle-safari": "Nagpur Jungle Safari Cab",
-      })[service],
-    [service]
-  );
-
-  const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(
-    `Hello RC Tours & Travels,
-
-I want to enquire about ${serviceName}.
-
-Please share fare and availability.`
-  )}`;
-
-  useEffect(() => {
-    const value = new URLSearchParams(window.location.search).get("service");
-
-    const valid: ServiceType[] = [
-      "taxi",
-      "airport",
-      "outstation",
-      "car-rental",
-      "tempo-traveller",
-      "jungle-safari",
-    ];
-
-    if (value && valid.includes(value as ServiceType)) {
-      setService(value as ServiceType);
-    }
-  }, []);
-
-  useEffect(() => {
-    const elements = document.querySelectorAll(".ads-reveal");
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("ads-visible");
-          }
-        });
-      },
-      {
-        threshold: 0.08,
-      }
-    );
-
-    elements.forEach((element) => observer.observe(element));
-
-    return () => observer.disconnect();
-  }, [service]);
-
-  const track = (event: string) => {
-    if (
-      typeof window !== "undefined" &&
-      typeof (window as any).gtag === "function"
-    ) {
-      (window as any).gtag("event", event, {
-        service,
-        landing_page: "google_ads",
-      });
-    }
+  const w = window as Window & {
+    dataLayer?: Record<string, unknown>[];
+    gtag?: (...args: unknown[]) => void;
   };
 
-  const updateForm = <K extends keyof FormState>(
-    key: K,
-    value: FormState[K]
+  w.dataLayer = w.dataLayer || [];
+  w.dataLayer.push({
+    event: eventName,
+    page_location: window.location.href,
+  });
+
+  if (typeof w.gtag === "function") {
+    w.gtag("event", eventName);
+  }
+}
+
+const fleet = [
+  {
+    name: "Maruti Suzuki Dzire",
+    type: "SEDAN",
+    seats: "4+1 Seater",
+    description: "Comfortable sedan for local and outstation travel.",
+    image: "/swift-dzire.webp",
+    rate: "₹12",
+    features: ["Ideal for small families", "AC travel", "Budget-friendly"],
+  },
+  {
+    name: "Maruti Suzuki Ertiga",
+    type: "FAMILY MUV",
+    seats: "6+1 Seater",
+    description: "Spacious family car for comfortable journeys.",
+    image: "/ertiga.webp",
+    rate: "₹14",
+    features: ["Family seating", "AC travel", "Luggage space"],
+  },
+  {
+    name: "Toyota Rumion",
+    type: "FAMILY MUV",
+    seats: "6+1 Seater",
+    description: "Comfortable vehicle for family and outstation trips.",
+    image: "/rumion.webp",
+    rate: "₹15",
+    features: ["Family travel", "Spacious cabin", "AC travel"],
+  },
+  {
+    name: "Toyota Innova Crysta",
+    type: "PREMIUM MUV",
+    seats: "7+1 Seater",
+    description: "Premium comfort for family holidays and long journeys.",
+    image: "/innova-crysta.webp",
+    rate: "₹18",
+    features: ["Premium comfort", "Spacious interiors", "Long journeys"],
+  },
+];
+
+const services = [
+  {
+    icon: Plane,
+    title: "Airport Pickup & Drop",
+    description: "Nagpur Airport transfers for families, individuals and business travellers.",
+  },
+  {
+    icon: CarFront,
+    title: "Local Car Rental",
+    description: "Hourly and package-based taxi rental for city travel, meetings and appointments.",
+  },
+  {
+    icon: Route,
+    title: "Outstation Taxi",
+    description: "One-way and round-trip journeys from Nagpur to destinations across India.",
+  },
+  {
+    icon: Users,
+    title: "Family Tours",
+    description: "Comfortable vehicles for family holidays, sightseeing and weekend getaways.",
+  },
+  {
+    icon: Trees,
+    title: "Jungle Safari Trips",
+    description: "Travel enquiries for Tadoba, Pench, Kanha and nearby wildlife destinations.",
+  },
+  {
+    icon: BriefcaseBusiness,
+    title: "Corporate Travel",
+    description: "Vehicle arrangements for business meetings, office visits and guest travel.",
+  },
+];
+
+const localPackages = [
+  { duration: "4 Hours", distance: "40 KM", fare: "₹1,400" },
+  { duration: "6 Hours", distance: "60 KM", fare: "₹1,800" },
+  { duration: "8 Hours", distance: "80 KM", fare: "₹2,200" },
+  { duration: "12 Hours", distance: "120 KM", fare: "₹2,800" },
+];
+
+const destinations = [
+  "Tadoba",
+  "Pench",
+  "Kanha",
+  "Chikhaldara",
+  "Shirdi",
+  "Ujjain",
+  "Omkareshwar",
+  "Jaipur",
+  "Hyderabad",
+  "Pune",
+  "Mumbai",
+  "Bhopal",
+  "Indore",
+  "Raipur",
+  "Jabalpur",
+  "All India",
+];
+
+const faqs = [
+  {
+    q: "How can I book a taxi?",
+    a: "Share your pickup, destination, travel date, passenger count and preferred vehicle by phone or WhatsApp. Our team will confirm availability and share the quotation.",
+  },
+  {
+    q: "Are your rental cars chauffeur-driven?",
+    a: "Yes. Our car rental service is chauffeur-driven. Self-drive rental is not offered.",
+  },
+  {
+    q: "How is outstation fare calculated?",
+    a: "Outstation fare depends on the vehicle rate, chargeable kilometres and trip duration. One-way trips may be calculated on a return-distance basis. Confirm the final chargeable distance with our team.",
+  },
+  {
+    q: "What are the extra charges?",
+    a: "Toll, parking, state permits, entry fees and other applicable route expenses are additional unless specifically included in your written quotation.",
+  },
+  {
+    q: "Is driver allowance included?",
+    a: "The standard outstation driver allowance is ₹300 per day. Confirm the number of days and applicable charges in your quotation.",
+  },
+  {
+    q: "Can I book a local rental taxi?",
+    a: "Yes. Dzire local packages are available for 4, 6, 8 and 12 hours. For other vehicles, contact us for the applicable local rental quotation.",
+  },
+  {
+    q: "Can I book an airport pickup?",
+    a: "Yes. Share your flight number, arrival time, pickup details and destination so we can coordinate your airport transfer.",
+  },
+];
+
+type BookingForm = {
+  name: string;
+  phone: string;
+  pickup: string;
+  drop: string;
+  date: string;
+  returnDate: string;
+  passengers: string;
+  vehicle: string;
+  trip: string;
+  details: string;
+};
+
+const initialForm: BookingForm = {
+  name: "",
+  phone: "",
+  pickup: "Nagpur",
+  drop: "",
+  date: "",
+  returnDate: "",
+  passengers: "4",
+  vehicle: "Maruti Dzire",
+  trip: "Local Rental",
+  details: "",
+};
+
+export default function GoogleAdsPage() {
+  const [form, setForm] = useState<BookingForm>(initialForm);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  const today = new Date().toISOString().split("T")[0];
+
+  const isLocal = form.trip === "Local Rental";
+  const isAirport = form.trip === "Airport Transfer";
+  const needsReturnDate =
+    form.trip === "Round Trip" || form.trip === "Multi-Day Tour";
+
+  const callNow = () => {
+    trackEvent("phone_call_click");
+    window.location.href = `tel:${PHONE}`;
+  };
+
+  const openWhatsApp = (message?: string) => {
+    trackEvent("whatsapp_click");
+    window.open(
+      whatsappLink(
+        message ||
+          "Hello RC Tours & Travels! I want to enquire about taxi booking in Nagpur. Please share vehicle availability and fare."
+      ),
+      "_blank",
+      "noopener,noreferrer"
+    );
+  };
+
+  const handleChange = (
+    e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => {
-    setForm((previous) => ({
-      ...previous,
-      [key]: value,
+    const { name, value } = e.target;
+    setForm((old) => ({ ...old, [name]: value }));
+  };
+
+  const handleTripChange = (e: ChangeEvent<HTMLSelectElement>) => {
+    const value = e.target.value;
+    setForm((old) => ({
+      ...old,
+      trip: value,
+      returnDate: "",
+      drop: value === "Local Rental" ? "Nagpur City" : old.drop,
     }));
   };
 
-  const changeService = (nextService: ServiceType) => {
-    setService(nextService);
-
-    const url = new URL(window.location.href);
-
-    url.searchParams.set("service", nextService);
-
-    window.history.replaceState({}, "", url.toString());
-
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-  };
-
-  const chooseSafari = (name: string, gate: string) => {
-    updateForm("safariDestination", name);
-    updateForm("safariGate", gate);
-    updateForm("destination", `${name} - ${gate}`);
-    updateForm("tripType", "Round Trip");
-
-    changeService("jungle-safari");
-
-    setShowForm(true);
-  };
-
-  const submitForm = (e: React.FormEvent) => {
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (form.name.trim().length < 2) {
-      alert("Please enter your name.");
-      return;
-    }
-
-    if (!/^\d{10}$/.test(form.mobile)) {
+    if (!/^[0-9]{10}$/.test(form.phone)) {
       alert("Please enter a valid 10-digit mobile number.");
       return;
     }
 
-    if (!form.pickup.trim() || !form.destination.trim()) {
-      alert("Please enter Pickup and Destination.");
+    if (needsReturnDate && form.returnDate && form.returnDate < form.date) {
+      alert("Return date cannot be earlier than journey date.");
       return;
     }
 
-    if (!form.date) {
-      alert("Please select Journey Date.");
-      return;
-    }
+    trackEvent("generate_lead");
 
-    if (form.tripType === "Round Trip" && !form.returnDate) {
-      alert("Please select Return Date for Round Trip.");
-      return;
-    }
+    const message = `Hello RC Tours & Travels!
 
-    const returnLocation = form.returnTo.trim() || form.pickup;
+I want to enquire about a taxi booking.
 
-    const returnBlock =
-      form.tripType === "Round Trip"
-        ? `
-
-RETURN JOURNEY
-Return To: ${returnLocation}
-Return Date: ${form.returnDate}`
-        : "";
-
-    const safariBlock =
-      service === "jungle-safari"
-        ? `
-
-SAFARI
-Destination: ${form.safariDestination || form.destination}
-Gate: ${form.safariGate || "Not specified"}`
-        : "";
-
-    const message = encodeURIComponent(
-      `Hello RC Tours & Travels,
-
-I want to enquire about ${serviceName}.
-
-CUSTOMER
 Name: ${form.name}
-Mobile: ${form.mobile}
-
-TRIP
-Trip Type: ${form.tripType}
+Mobile: ${form.phone}
+Service: ${form.trip}
 Pickup: ${form.pickup}
-Destination: ${form.destination}
-Journey Date: ${form.date}
+Destination: ${form.drop}
+Travel Date: ${form.date}
+Return Date: ${form.returnDate || "Not applicable"}
 Passengers: ${form.passengers}
-Vehicle: ${form.vehicle}${returnBlock}${safariBlock}
+Vehicle: ${form.vehicle}
+Additional Details: ${form.details || "Not provided"}
 
-Please share the best fare and vehicle availability.`
+Please share vehicle availability and the complete fare quotation, including applicable extra charges.
+
+Thank you.`;
+
+    window.open(whatsappLink(message), "_blank", "noopener,noreferrer");
+  };
+
+  const enquireVehicle = (vehicleName: string) => {
+    trackEvent("fleet_enquiry");
+    openWhatsApp(
+      `Hello RC Tours & Travels!
+
+I want to enquire about ${vehicleName} rental from Nagpur.
+
+Please share:
+- Vehicle availability
+- Applicable per kilometre rate
+- Local rental package
+- One-way and round-trip fare
+- Extra charges and booking terms
+
+Thank you.`
     );
-
-    track("ads_lead_form_submit");
-
-    window.open(
-      `https://wa.me/${phoneNumber}?text=${message}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
-
-    setShowForm(false);
   };
 
   return (
-    <main className="google-ads-page min-h-screen overflow-x-hidden bg-white text-slate-900">
-
-      {/* TOP TRUST BAR */}
-
-      <div className="bg-[#071426] px-3 py-2 text-center text-[11px] font-bold text-white">
-        <div className="flex items-center justify-center gap-1.5">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-          Trusted Taxi Service in Nagpur
-          <span className="text-white/40">•</span>
-          24×7 Booking Support
-        </div>
-      </div>
-
-      {/* HERO */}
-
-      <section className="relative min-h-[570px] overflow-hidden bg-[#061226] text-white sm:min-h-[650px]">
-
-        <img
-          src={content.image}
-          alt={serviceName}
-          className="absolute inset-0 h-full w-full object-cover object-center"
+    <main className="min-h-screen bg-white pb-20 text-slate-800">
+      {/* HERO - NO SECOND NAVBAR */}
+      <section
+        id="home"
+        className="relative isolate overflow-hidden bg-[#081a3b]"
+      >
+        <div
+          className="absolute inset-0 -z-20 bg-cover bg-center"
+          style={{
+            backgroundImage:
+              "url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1800&q=90')",
+          }}
         />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#06142e]/95 via-[#081a3b]/90 to-[#081a3b]/70" />
 
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,10,25,.76)_0%,rgba(3,10,25,.48)_38%,rgba(3,10,25,.96)_100%)]" />
-
-        <div className="relative z-10 mx-auto flex min-h-[570px] max-w-7xl flex-col px-4 pb-5 pt-4 sm:min-h-[650px] sm:px-6 lg:px-8">
-
-          <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-black/20 px-3 py-2 backdrop-blur-md">
-
-            <div>
-              <div className="text-[14px] font-black tracking-wide">
-                RC TOURS & TRAVELS
+        <div className="mx-auto grid max-w-7xl items-center gap-7 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:px-8 lg:py-14">
+          <div className="text-white">
+            {/* LOGO PLACEHOLDER: Replace this RC block with your uploaded logo later */}
+            <div className="mb-5 flex items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 bg-white text-xl font-black text-blue-950 shadow-lg">
+                RC
               </div>
-
-              <div className="text-[9px] text-blue-100">
-                Your Journey, Our Responsibility
+              <div>
+                <p className="text-sm font-black tracking-wide sm:text-base">
+                  RC TOURS & TRAVELS
+                </p>
+                <p className="text-[9px] font-bold tracking-[0.2em] text-blue-200">
+                  YOUR JOURNEY, OUR PRIORITY
+                </p>
               </div>
             </div>
 
-            <a
-              href={phoneUrl}
-              onClick={() => track("ads_phone_click")}
-              className="flex h-9 items-center gap-1.5 rounded-full bg-white/10 px-3 text-xs font-black"
-            >
-              <Phone className="h-4 w-4" />
-              Call
-            </a>
-
-          </div>
-
-          <div className="mt-auto max-w-3xl pb-1">
-
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/30 px-3 py-1.5 text-[10px] font-black backdrop-blur-md">
-
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500">
-                <Check className="h-3 w-3" />
-              </span>
-
-              {content.badge}
-
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-[10px] font-bold tracking-wider text-blue-100">
+              <span className="h-2 w-2 rounded-full bg-green-400" />
+              NAGPUR TAXI & CAR RENTAL SERVICE
             </div>
 
-            <h1 className="mt-3 text-[38px] font-black leading-[.97] tracking-[-1.4px] sm:text-6xl">
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-amber-400">
+              Serving Since 2023
+            </p>
 
-              {content.title}
-
-              <span className="mt-1 block text-yellow-400">
-                {content.highlight}
+            <h1 className="mt-3 max-w-2xl text-3xl font-black leading-[1.12] tracking-tight sm:text-5xl lg:text-[3.45rem]">
+              Car Rental in Nagpur.
+              <span className="mt-1 block text-amber-400">
+                Travel Comfortably.
               </span>
-
             </h1>
 
-            <p className="mt-3 max-w-xl text-[13px] leading-5 text-slate-100 sm:text-lg">
-              {content.description}
+            <p className="mt-4 max-w-xl text-sm leading-6 text-slate-200 sm:text-base sm:leading-7">
+              Book Dzire, Ertiga, Toyota Rumion and Innova Crysta for local
+              rental, airport transfers, one-way taxi, round trips and
+              outstation journeys.
             </p>
 
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-
-              <span className="flex items-center gap-1 text-xs font-black text-yellow-300">
-                ★★★★★
-              </span>
-
-              <span className="text-xs font-bold">
-                4.9 Google Rating
-              </span>
-
-              <span className="text-white/40">•</span>
-
-              <span className="text-xs">
-                10K+ Happy Customers
-              </span>
-
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:max-w-md">
-
+            <div className="mt-5 flex flex-wrap gap-2">
               <button
-                type="button"
                 onClick={() => {
-                  setShowForm(true);
-                  track("ads_form_open");
+                  trackEvent("hero_booking_click");
+                  document.getElementById("booking")?.scrollIntoView({
+                    behavior: "smooth",
+                  });
                 }}
-                className="flex h-12 items-center justify-center gap-2 rounded-xl bg-yellow-400 text-sm font-black text-slate-950"
+                className="flex items-center justify-center gap-2 rounded-lg bg-amber-400 px-5 py-3.5 text-sm font-black text-blue-950 shadow-lg transition hover:bg-amber-300"
               >
-                {content.cta}
-                <ArrowRight className="h-5 w-5" />
+                BOOK YOUR TAXI <ArrowRight size={17} />
               </button>
-
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => track("ads_whatsapp_click")}
-                className="flex h-12 items-center justify-center gap-2 rounded-xl bg-emerald-500 text-sm font-black text-white"
-              >
-                <FaWhatsapp className="h-5 w-5" />
-                WhatsApp
-              </a>
-
-            </div>
-
-            <div className="mt-3 grid grid-cols-3 gap-2">
-
-              <MiniTrust
-                icon={<ShieldCheck className="h-4 w-4" />}
-                title="Trusted"
-                text="Service"
-              />
-
-              <MiniTrust
-                icon={<Car className="h-4 w-4" />}
-                title="Multiple"
-                text="Vehicles"
-              />
-
-              <MiniTrust
-                icon={<Clock3 className="h-4 w-4" />}
-                title="24×7"
-                text="Support"
-              />
-
-            </div>
-
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* TRUST STATS */}
-
-      <section className="border-b border-slate-100 bg-white px-4 py-4">
-
-        <div className="mx-auto grid max-w-2xl grid-cols-4 overflow-hidden rounded-2xl border border-slate-100 shadow-sm">
-
-          <TrustStat
-            number="4.9★"
-            label="Google Rating"
-            icon={<Star className="h-4 w-4" />}
-          />
-
-          <TrustStat
-            number="10K+"
-            label="Customers"
-            icon={<Users className="h-4 w-4" />}
-          />
-
-          <TrustStat
-            number="7+"
-            label="Years"
-            icon={<BadgeCheck className="h-4 w-4" />}
-          />
-
-          <TrustStat
-            number="24×7"
-            label="Support"
-            icon={<Headphones className="h-4 w-4" />}
-          />
-
-        </div>
-
-      </section>
-
-      {/* QUICK BOOKING */}
-
-      <section
-        id="booking"
-        className="ads-reveal px-4 py-7 sm:py-10"
-      >
-
-        <div className="mx-auto max-w-2xl rounded-[26px] border border-slate-200 bg-white p-4 shadow-[0_12px_40px_rgba(15,23,42,.09)] sm:p-6">
-
-          <div className="flex items-start justify-between gap-3">
-
-            <div>
-
-              <p className="text-[10px] font-black tracking-[.18em] text-blue-700">
-                QUICK BOOKING
-              </p>
-
-              <h2 className="mt-1 text-2xl font-black leading-tight">
-                Tell Us Your Route.
-              </h2>
-
-              <p className="mt-1 text-xs leading-5 text-slate-500">
-                Get fare, vehicle availability and booking assistance.
-              </p>
-
-            </div>
-
-            <div className="rounded-xl bg-blue-50 p-2 text-blue-700">
-              <Route className="h-5 w-5" />
-            </div>
-
-          </div>
-
-          <div className="mt-4 flex gap-2 overflow-x-auto pb-1 hide-scrollbar">
-
-            {(
-              [
-                ["taxi", "Taxi"],
-                ["airport", "Airport"],
-                ["outstation", "Outstation"],
-                ["car-rental", "Car Rental"],
-                ["tempo-traveller", "Traveller"],
-                ["jungle-safari", "Safari"],
-              ] as [ServiceType, string][]
-            ).map(([key, label]) => (
-              <QuickService
-                key={key}
-                active={service === key}
-                text={label}
-                onClick={() => changeService(key)}
-              />
-            ))}
-
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              setShowForm(true);
-              track("ads_form_open");
-            }}
-            className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 text-sm font-black text-white"
-          >
-            <Navigation className="h-5 w-5" />
-            Start Booking Enquiry
-          </button>
-
-        </div>
-
-      </section>
-
-      {/* JUNGLE SAFARI */}
-
-      <section className="ads-reveal bg-slate-50 px-4 py-7">
-
-        <div className="mx-auto max-w-7xl">
-
-          <SectionHeading
-            eyebrow="JUNGLE SAFARI"
-            title="Nagpur To Jungle Safari Cab"
-            text="Tadoba, Pench, Kanha, Satpura and popular safari gates — select your destination and start your enquiry."
-          />
-
-          <div className="mt-5 flex gap-3 overflow-x-auto pb-2 hide-scrollbar">
-
-            {JUNGLES.map((jungle) => (
               <button
-                key={jungle.name}
-                type="button"
-                onClick={() =>
-                  chooseSafari(
-                    jungle.name,
-                    jungle.gates[0]
-                  )
-                }
-                className="w-[250px] shrink-0 overflow-hidden rounded-[22px] border border-slate-200 bg-white text-left shadow-sm"
+                onClick={callNow}
+                className="flex items-center justify-center gap-2 rounded-lg border border-white/40 bg-white/10 px-5 py-3.5 text-sm font-black text-white transition hover:bg-white/20"
               >
-
-                <div className="relative h-36">
-
-                  <img
-                    src={jungle.image}
-                    alt={jungle.name}
-                    className="h-full w-full object-cover"
-                    loading="lazy"
-                  />
-
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-
-                  <div className="absolute bottom-3 left-3 text-white">
-
-                    <p className="text-lg font-black">
-                      Nagpur → {jungle.name}
-                    </p>
-
-                    <p className="text-[10px] text-slate-200">
-                      {jungle.sub}
-                    </p>
-
-                  </div>
-
-                </div>
-
-                <div className="p-3">
-
-                  <p className="text-[10px] font-black text-blue-700">
-                    POPULAR GATES
-                  </p>
-
-                  <p className="mt-1 text-[11px] leading-5 text-slate-600">
-                    {jungle.gates.join(" • ")}
-                  </p>
-
-                </div>
-
+                <Phone size={17} /> CALL NOW
               </button>
-            ))}
-
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* SERVICES */}
-
-      <section className="ads-reveal px-4 py-7">
-
-        <div className="mx-auto max-w-7xl">
-
-          <SectionHeading
-            eyebrow="OUR SERVICES"
-            title="One Travel Partner For Every Trip"
-            text="Book a car, airport transfer, outstation taxi, group vehicle or jungle safari cab from Nagpur."
-          />
-
-          <div className="mt-5 flex gap-3 overflow-x-auto pb-2 hide-scrollbar">
-
-            {(
-              [
-                ["taxi", "Taxi Service", "Local & Outstation"],
-                ["airport", "Airport Taxi", "Pickup & Drop"],
-                ["outstation", "Outstation", "One Way & Round Trip"],
-                ["car-rental", "Car Rental", "With Driver"],
-                ["tempo-traveller", "Tempo Traveller", "10–17 Seater"],
-                ["jungle-safari", "Jungle Safari", "Tadoba • Pench • Kanha"],
-              ] as [ServiceType, string, string][]
-            ).map(([key, title, text]) => (
-              <ServiceCard
-                key={key}
-                title={title}
-                text={text}
-                image={SERVICES[key].image}
-                active={service === key}
-                onClick={() => changeService(key)}
-              />
-            ))}
-
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* WHY US */}
-
-      <section className="ads-reveal bg-[#071426] px-4 py-8 text-white">
-
-        <div className="mx-auto max-w-5xl">
-
-          <div className="grid gap-5 md:grid-cols-2 md:items-center">
-
-            <div>
-
-              <p className="text-[10px] font-black tracking-[.18em] text-yellow-400">
-                WHY RC TOURS & TRAVELS
-              </p>
-
-              <h2 className="mt-2 text-3xl font-black leading-tight">
-                A Professional Ride.
-                <span className="block text-blue-300">
-                  From Booking To Drop.
-                </span>
-              </h2>
-
-              <p className="mt-3 text-xs leading-5 text-blue-100">
-                Clear communication, suitable vehicles and direct booking
-                support for local and outstation travel.
-              </p>
-
             </div>
 
-            <div className="grid gap-2.5 sm:grid-cols-2">
-
-              <TrustPoint
-                title="Professional Drivers"
-                text="Driver-assisted travel for comfortable journeys."
-              />
-
-              <TrustPoint
-                title="Multiple Vehicles"
-                text="Sedan, MUV, Crysta, Traveller and Urbania options."
-              />
-
-              <TrustPoint
-                title="24×7 Support"
-                text="Call or WhatsApp for booking assistance."
-              />
-
-              <TrustPoint
-                title="Clear Fare Confirmation"
-                text="Share your route and receive fare details before booking."
-              />
-
-            </div>
-
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* FLEET */}
-
-      <section className="ads-reveal px-4 py-7">
-
-        <div className="mx-auto max-w-7xl">
-
-          <SectionHeading
-            eyebrow="OUR FLEET"
-            title="Choose The Right Vehicle"
-            text="Vehicle selection depends on passenger count, route and availability."
-          />
-
-          <div className="mt-5 flex gap-3 overflow-x-auto pb-2 hide-scrollbar">
-
-            {FLEET.map(
-              ([name, category, seats, image]) => (
-                <div
-                  key={name}
-                  className="w-[220px] shrink-0 overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-sm"
-                >
-
-                  <img
-                    src={image}
-                    alt={name}
-                    className="h-32 w-full object-cover"
-                    loading="lazy"
-                  />
-
-                  <div className="p-3">
-
-                    <p className="font-black">
-                      {name}
-                    </p>
-
-                    <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500">
-
-                      <span>{category}</span>
-
-                      <span className="rounded-full bg-blue-50 px-2 py-1 font-bold text-blue-700">
-                        {seats}
-                      </span>
-
-                    </div>
-
-                  </div>
-
-                </div>
-              )
-            )}
-
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* TEMPO */}
-
-      <section className="ads-reveal bg-slate-50 px-4 py-7">
-
-        <div className="mx-auto max-w-7xl">
-
-          <div className="rounded-[26px] bg-gradient-to-br from-blue-700 to-blue-950 p-5 text-white sm:p-8">
-
-            <div className="grid gap-5 md:grid-cols-2 md:items-center">
-
-              <div>
-
-                <p className="text-[10px] font-black tracking-[.18em] text-yellow-300">
-                  GROUP TRAVEL
-                </p>
-
-                <h2 className="mt-2 text-3xl font-black">
-                  Tempo Traveller & Urbania
-                </h2>
-
-                <p className="mt-2 text-xs leading-5 text-blue-100">
-                  10–17 seater options for family tours, weddings,
-                  corporate travel, pilgrimages and group trips.
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    changeService("tempo-traveller");
-                    setShowForm(true);
-                  }}
-                  className="mt-4 rounded-xl bg-yellow-400 px-4 py-3 text-xs font-black text-slate-950"
-                >
-                  Check Availability
-                </button>
-
+            <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-3 text-xs font-semibold text-slate-200 sm:grid-cols-3">
+              <div className="flex items-center gap-2">
+                <ShieldCheck size={16} className="text-amber-400" />
+                Driver Service
               </div>
-
-              <div className="rounded-2xl border border-white/10 bg-white/10 p-4">
-
-                <div className="grid grid-cols-2 gap-2 text-xs">
-
-                  <MiniTrust
-                    icon={<BusFront className="h-4 w-4" />}
-                    title="10–17"
-                    text="Seats"
-                  />
-
-                  <MiniTrust
-                    icon={<Users className="h-4 w-4" />}
-                    title="Group"
-                    text="Travel"
-                  />
-
-                  <MiniTrust
-                    icon={<ShieldCheck className="h-4 w-4" />}
-                    title="Driver"
-                    text="Included"
-                  />
-
-                  <MiniTrust
-                    icon={<Clock3 className="h-4 w-4" />}
-                    title="24×7"
-                    text="Support"
-                  />
-
-                </div>
-
+              <div className="flex items-center gap-2">
+                <Car size={16} className="text-amber-400" />
+                Multiple Cars
               </div>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* POPULAR ROUTES */}
-
-      <section className="ads-reveal px-4 py-7">
-
-        <div className="mx-auto max-w-7xl">
-
-          <SectionHeading
-            eyebrow="POPULAR ROUTES"
-            title="Travel From Nagpur With Confidence"
-            text="Popular taxi routes for leisure, business, family and wildlife travel."
-          />
-
-          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-
-            {ROUTES.map((route) => (
-              <button
-                key={route}
-                type="button"
-                onClick={() => {
-                  const parts = route.split(" → ");
-
-                  updateForm("pickup", parts[0]);
-                  updateForm("destination", parts[1]);
-
-                  setShowForm(true);
-                }}
-                className="flex min-h-16 items-center justify-between rounded-xl border border-slate-200 bg-white px-3 text-left shadow-sm"
-              >
-
-                <span className="text-xs font-black">
-                  {route}
-                </span>
-
-                <ArrowRight className="h-4 w-4 shrink-0 text-blue-700" />
-
-              </button>
-            ))}
-
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* PAYMENT */}
-
-      <section className="ads-reveal bg-slate-50 px-4 py-7">
-
-        <div className="mx-auto max-w-3xl">
-
-          <SectionHeading
-            eyebrow="PAYMENT & BOOKING"
-            title="Simple, Secure Booking Process"
-            text="Discuss your route, vehicle and fare with our team before confirming the trip."
-          />
-
-          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-
-            <PaymentBox
-              icon={<WalletCards className="h-5 w-5" />}
-              title="UPI"
-            />
-
-            <PaymentBox
-              icon={<CreditCard className="h-5 w-5" />}
-              title="Cards"
-            />
-
-            <PaymentBox
-              icon={<Route className="h-5 w-5" />}
-              title="Fare Details"
-            />
-
-            <PaymentBox
-              icon={<ShieldCheck className="h-5 w-5" />}
-              title="Secure"
-            />
-
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* FAQ */}
-
-      <section className="ads-reveal px-4 py-7">
-
-        <div className="mx-auto max-w-3xl">
-
-          <SectionHeading
-            eyebrow="FAQ"
-            title="Frequently Asked Questions"
-            text="Quick answers before you book."
-          />
-
-          <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-
-            {FAQS.map(([question, answer], index) => (
-              <div
-                key={question}
-                className="border-b border-slate-100 last:border-0"
-              >
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFaqOpen(
-                      faqOpen === index ? null : index
-                    )
-                  }
-                  className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left text-xs font-black"
-                >
-
-                  <span>{question}</span>
-
-                  <ChevronDown
-                    className={`h-4 w-4 shrink-0 transition-transform ${
-                      faqOpen === index
-                        ? "rotate-180"
-                        : ""
-                    }`}
-                  />
-
-                </button>
-
-                {faqOpen === index && (
-                  <p className="px-4 pb-4 text-xs leading-5 text-slate-600">
-                    {answer}
-                  </p>
-                )}
-
+              <div className="flex items-center gap-2">
+                <Navigation size={16} className="text-amber-400" />
+                Local & Outstation
               </div>
-            ))}
-
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* FINAL CTA */}
-
-      <section className="bg-gradient-to-br from-blue-700 to-blue-950 px-4 py-9 text-center text-white">
-
-        <div className="mx-auto max-w-2xl">
-
-          <p className="text-[10px] font-black tracking-[.18em] text-yellow-300">
-            READY TO TRAVEL?
-          </p>
-
-          <h2 className="mt-2 text-3xl font-black">
-            Tell Us Your Route.
-            <span className="block text-blue-200">
-              We’ll Handle The Rest.
-            </span>
-          </h2>
-
-          <p className="mx-auto mt-2 max-w-lg text-xs leading-5 text-blue-100">
-            Call or WhatsApp for fare, vehicle availability and booking
-            assistance.
-          </p>
-
-          <div className="mt-5 grid grid-cols-2 gap-2.5">
-
-            <a
-              href={phoneUrl}
-              onClick={() => track("ads_phone_click")}
-              className="flex h-12 items-center justify-center gap-2 rounded-xl bg-yellow-400 text-sm font-black text-slate-950"
-            >
-              <Phone className="h-5 w-5" />
-              Call Now
-            </a>
-
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => track("ads_whatsapp_click")}
-              className="flex h-12 items-center justify-center gap-2 rounded-xl bg-emerald-500 text-sm font-black text-white"
-            >
-              <FaWhatsapp className="h-5 w-5" />
-              WhatsApp
-            </a>
-
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* FOOTER */}
-
-      <footer className="bg-slate-950 px-4 pb-24 pt-8 text-slate-300">
-
-        <div className="mx-auto grid max-w-7xl gap-7 sm:grid-cols-2 lg:grid-cols-4">
-
-          <div>
-
-            <p className="text-lg font-black text-white">
-              RC TOURS & TRAVELS
-            </p>
-
-            <p className="mt-2 text-xs leading-5 text-slate-400">
-              Trusted taxi and travel service in Nagpur for local,
-              airport, outstation, jungle safari and group travel.
-            </p>
-
-            <div className="mt-3 flex items-center gap-2">
-
-              <span className="text-yellow-400">
-                ★★★★★
-              </span>
-
-              <span className="text-[10px] font-bold text-white">
-                4.9 Google Rating
-              </span>
-
             </div>
-
           </div>
 
-          <div>
-
-            <p className="text-xs font-black text-white">
-              Services
-            </p>
-
-            <div className="mt-3 space-y-1.5 text-xs text-slate-400">
-              <p>Taxi Service</p>
-              <p>Airport Taxi</p>
-              <p>Outstation Taxi</p>
-              <p>Car Rental</p>
-              <p>Tempo Traveller</p>
-              <p>Jungle Safari Cab</p>
-            </div>
-
-          </div>
-
-          <div>
-
-            <p className="text-xs font-black text-white">
-              Popular Travel
-            </p>
-
-            <div className="mt-3 space-y-1.5 text-xs text-slate-400">
-              <p>Nagpur to Tadoba</p>
-              <p>Nagpur to Pench</p>
-              <p>Nagpur to Kanha</p>
-              <p>Nagpur to Satpura</p>
-              <p>Nagpur to Matkuli</p>
-              <p>Nagpur to Amravati</p>
-            </div>
-
-          </div>
-
-          <div>
-
-            <p className="text-xs font-black text-white">
-              Contact
-            </p>
-
-            <div className="mt-3 space-y-3 text-xs">
-
-              <a
-                href={phoneUrl}
-                className="flex gap-2"
-              >
-                <Phone className="h-4 w-4 text-yellow-400" />
-
-                <span>
-                  <b className="block text-white">
-                    +91 91722 71464
-                  </b>
-                  Call for booking
-                </span>
-              </a>
-
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex gap-2"
-              >
-                <FaWhatsapp className="h-4 w-4 text-emerald-400" />
-
-                <span>
-                  <b className="block text-white">
-                    WhatsApp
-                  </b>
-                  Quick enquiry
-                </span>
-              </a>
-
-              <div className="flex gap-2">
-                <MapPin className="h-4 w-4 text-blue-400" />
-                <span>Nagpur, Maharashtra</span>
-              </div>
-
-            </div>
-
-          </div>
-
-        </div>
-
-        <div className="mx-auto mt-7 max-w-7xl border-t border-white/10 pt-5 text-center text-[10px] text-slate-500">
-          © {new Date().getFullYear()} RC Tours & Travels. All rights reserved.
-        </div>
-
-      </footer>
-
-      {/* MOBILE STICKY CTA */}
-
-      <div className="fixed bottom-0 left-0 right-0 z-[100] border-t border-slate-200 bg-white/95 p-2 shadow-[0_-8px_30px_rgba(0,0,0,.15)] backdrop-blur-xl">
-
-        <div className="mx-auto grid max-w-xl grid-cols-2 gap-2">
-
-          <a
-            href={phoneUrl}
-            onClick={() => track("ads_phone_click")}
-            className="flex h-12 items-center justify-center gap-2 rounded-xl bg-slate-950 text-sm font-black text-white"
+          {/* BOOKING FORM */}
+          <div
+            id="booking"
+            className="scroll-mt-24 rounded-2xl border border-white/30 bg-white p-4 shadow-2xl sm:p-6"
           >
-            <Phone className="h-5 w-5" />
-            Call Now
-          </a>
-
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => track("ads_whatsapp_click")}
-            className="flex h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 text-sm font-black text-white"
-          >
-            <FaWhatsapp className="h-5 w-5" />
-            WhatsApp
-          </a>
-
-        </div>
-
-      </div>
-
-      {/* BOOKING MODAL */}
-
-      {showForm && (
-        <div className="fixed inset-0 z-[200] flex items-end justify-center bg-slate-950/75 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-
-          <div className="max-h-[94vh] w-full max-w-xl overflow-y-auto rounded-t-[28px] bg-white shadow-2xl sm:rounded-[28px]">
-
-            <div className="sticky top-0 z-10 flex items-center justify-between bg-blue-700 p-4 text-white">
-
+            <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-
-                <p className="text-[10px] font-black tracking-[.18em] text-blue-200">
-                  QUICK BOOKING
+                <p className="text-[10px] font-black tracking-[0.18em] text-blue-700">
+                  QUICK BOOKING ENQUIRY
                 </p>
-
-                <h3 className="mt-1 text-xl font-black">
+                <h2 className="mt-1 text-2xl font-black text-blue-950">
                   Get Your Best Fare
-                </h3>
-
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  Fill details and send your enquiry directly on WhatsApp.
+                </p>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setShowForm(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10"
-              >
-                <X className="h-5 w-5" />
-              </button>
-
+              <div className="rounded-xl bg-blue-50 p-3 text-blue-900">
+                <CalendarCheck size={24} />
+              </div>
             </div>
 
-            <form
-              onSubmit={submitForm}
-              className="space-y-4 p-4"
-            >
-
-              {/* 1 TRIP TYPE */}
-
-              <div className="rounded-2xl border border-blue-100 bg-blue-50 p-3">
-
-                <p className="text-xs font-black text-blue-900">
-                  1. Select Trip Type
-                </p>
-
-                <div className="mt-2 grid grid-cols-2 gap-2">
-
-                  {(
-                    [
-                      "One Way",
-                      "Round Trip",
-                      "Local Rental",
-                      "Airport Transfer",
-                    ] as TripType[]
-                  ).map((type) => (
-
-                    <button
-                      key={type}
-                      type="button"
-                      onClick={() =>
-                        updateForm("tripType", type)
-                      }
-                      className={`h-11 rounded-xl border text-xs font-black ${
-                        form.tripType === type
-                          ? "border-blue-700 bg-blue-700 text-white"
-                          : "border-slate-200 bg-white text-slate-700"
-                      }`}
-                    >
-                      {type}
-                    </button>
-
-                  ))}
-
-                </div>
-
+            <form onSubmit={handleSubmit} className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-2.5">
+                <input
+                  required
+                  name="name"
+                  value={form.name}
+                  onChange={handleChange}
+                  placeholder="Your Name"
+                  aria-label="Your name"
+                  className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-blue-700 focus:bg-white"
+                />
+                <input
+                  required
+                  name="phone"
+                  type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]{10}"
+                  maxLength={10}
+                  value={form.phone}
+                  onChange={handleChange}
+                  placeholder="Mobile Number"
+                  aria-label="10 digit mobile number"
+                  className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-blue-700 focus:bg-white"
+                />
               </div>
 
-              {/* 2 ROUTE */}
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-bold text-slate-600">
+                  Select Service
+                </span>
+                <select
+                  name="trip"
+                  value={form.trip}
+                  onChange={handleTripChange}
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold outline-none focus:border-blue-700"
+                >
+                  <option>Local Rental</option>
+                  <option>Airport Transfer</option>
+                  <option>One Way</option>
+                  <option>Round Trip</option>
+                  <option>Multi-Day Tour</option>
+                </select>
+              </label>
 
-              <div>
-
-                <p className="mb-2 text-xs font-black text-slate-800">
-                  2. Your Route
-                </p>
-
-                <div className="space-y-3">
-
-                  <LocationField
-                    label="FROM • Pickup"
-                    placeholder="e.g. Nagpur"
-                    value={form.pickup}
-                    onChange={(v) =>
-                      updateForm("pickup", v)
-                    }
-                    icon={
-                      <MapPin className="h-4 w-4" />
-                    }
-                  />
-
-                  <LocationField
-                    label="TO • Destination"
-                    placeholder="e.g. Amravati / Tadoba"
-                    value={form.destination}
-                    onChange={(v) =>
-                      updateForm("destination", v)
-                    }
-                    icon={
-                      <Navigation className="h-4 w-4" />
-                    }
-                  />
-
-                </div>
-
-                {/* ROUND TRIP */}
-
-                {form.tripType === "Round Trip" && (
-                  <div className="mt-3 rounded-2xl border-2 border-blue-100 bg-blue-50 p-3">
-
-                    <div className="flex items-center gap-2 text-xs font-black text-blue-900">
-                      <Route className="h-4 w-4" />
-                      ROUND TRIP • GO + RETURN
-                    </div>
-
-                    <div className="mt-2 rounded-xl bg-white p-3 text-center text-sm font-black text-slate-800">
-
-                      {form.pickup || "Nagpur"}
-
-                      <span className="px-1 text-blue-700">
-                        →
-                      </span>
-
-                      {form.destination || "Destination"}
-
-                      <span className="px-1 text-blue-700">
-                        →
-                      </span>
-
-                      {form.returnTo ||
-                        form.pickup ||
-                        "Nagpur"}
-
-                    </div>
-
-                    <div className="mt-3">
-
-                      <LocationField
-                        label="RETURN TO"
-                        placeholder="Usually same as Pickup, e.g. Nagpur"
-                        value={form.returnTo}
-                        onChange={(v) =>
-                          updateForm(
-                            "returnTo",
-                            v
-                          )
-                        }
-                        icon={
-                          <MapPin className="h-4 w-4" />
-                        }
-                      />
-
-                    </div>
-
-                    <div className="mt-3">
-
-                      <label className="mb-1 block text-[11px] font-black text-slate-700">
-                        RETURN DATE
-                      </label>
-
-                      <input
-                        type="date"
-                        min={
-                          form.date ||
-                          undefined
-                        }
-                        value={form.returnDate}
-                        onChange={(e) =>
-                          updateForm(
-                            "returnDate",
-                            e.target.value
-                          )
-                        }
-                        className="h-11 w-full rounded-xl border border-blue-100 bg-white px-3 text-sm"
-                      />
-
-                    </div>
-
-                  </div>
-                )}
-
+              <div className="grid grid-cols-2 gap-2.5">
+                <input
+                  required
+                  name="pickup"
+                  value={form.pickup}
+                  onChange={handleChange}
+                  placeholder="Pickup Location"
+                  aria-label="Pickup location"
+                  className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-blue-700"
+                />
+                <input
+                  required
+                  name="drop"
+                  value={form.drop}
+                  onChange={handleChange}
+                  placeholder={isLocal ? "Area / Destination" : "Drop Location"}
+                  aria-label="Drop location"
+                  className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-blue-700"
+                />
               </div>
 
-              {/* 3 JOURNEY */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <label className="min-w-0">
+                  <span className="mb-1 block text-[11px] font-bold text-slate-600">
+                    Travel Date
+                  </span>
+                  <input
+                    required
+                    type="date"
+                    name="date"
+                    min={today}
+                    value={form.date}
+                    onChange={handleChange}
+                    className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-3 text-sm outline-none focus:border-blue-700"
+                  />
+                </label>
 
-              <div>
-
-                <p className="mb-2 text-xs font-black text-slate-800">
-                  3. Journey Details
-                </p>
-
-                <div className="grid grid-cols-2 gap-3">
-
-                  <div>
-
-                    <label className="mb-1 block text-[11px] font-black text-slate-700">
-                      JOURNEY DATE
-                    </label>
-
-                    <div className="relative">
-
-                      <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-blue-700" />
-
-                      <input
-                        type="date"
-                        value={form.date}
-                        onChange={(e) =>
-                          updateForm(
-                            "date",
-                            e.target.value
-                          )
-                        }
-                        className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-2 text-sm"
-                      />
-
-                    </div>
-
-                  </div>
-
-                  <div>
-
-                    <label className="mb-1 block text-[11px] font-black text-slate-700">
-                      PASSENGERS
-                    </label>
-
+                <label className="min-w-0">
+                  <span className="mb-1 block text-[11px] font-bold text-slate-600">
+                    {needsReturnDate ? "Return Date" : "Passengers"}
+                  </span>
+                  {needsReturnDate ? (
+                    <input
+                      type="date"
+                      name="returnDate"
+                      min={form.date || today}
+                      value={form.returnDate}
+                      onChange={handleChange}
+                      className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-3 text-sm outline-none focus:border-blue-700"
+                    />
+                  ) : (
                     <select
+                      name="passengers"
                       value={form.passengers}
-                      onChange={(e) =>
-                        updateForm(
-                          "passengers",
-                          e.target.value
-                        )
-                      }
-                      className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm"
+                      onChange={handleChange}
+                      className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-3 text-sm outline-none focus:border-blue-700"
                     >
-
-                      {[
-                        "1 passenger",
-                        "2 passengers",
-                        "3 passengers",
-                        "4 passengers",
-                        "5 passengers",
-                        "6 passengers",
-                        "7 passengers",
-                        "8 passengers",
-                        "9+ passengers",
-                      ].map((value) => (
-                        <option key={value}>
-                          {value}
-                        </option>
+                      {["1", "2", "3", "4", "5", "6", "7", "8", "More than 8"].map((n) => (
+                        <option key={n} value={n}>{n} Passengers</option>
                       ))}
-
                     </select>
+                  )}
+                </label>
+              </div>
 
-                  </div>
-
-                </div>
-
-                <div className="mt-3">
-
-                  <label className="mb-1 block text-[11px] font-black text-slate-700">
-                    VEHICLE PREFERENCE
-                  </label>
-
+              {needsReturnDate && (
+                <label className="block">
+                  <span className="mb-1 block text-[11px] font-bold text-slate-600">
+                    Passengers
+                  </span>
                   <select
-                    value={form.vehicle}
-                    onChange={(e) =>
-                      updateForm(
-                        "vehicle",
-                        e.target.value
-                      )
-                    }
-                    className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm"
+                    name="passengers"
+                    value={form.passengers}
+                    onChange={handleChange}
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-blue-700"
                   >
-
-                    <option>
-                      Any Suitable Vehicle
-                    </option>
-
-                    <option>
-                      Swift Dzire
-                    </option>
-
-                    <option>
-                      Ertiga
-                    </option>
-
-                    <option>
-                      Toyota Rumion
-                    </option>
-
-                    <option>
-                      Innova
-                    </option>
-
-                    <option>
-                      Innova Crysta
-                    </option>
-
-                    <option>
-                      Tempo Traveller 10–17 Seater
-                    </option>
-
-                    <option>
-                      Force Urbania
-                    </option>
-
+                    {["1", "2", "3", "4", "5", "6", "7", "8", "More than 8"].map((n) => (
+                      <option key={n} value={n}>{n} Passengers</option>
+                    ))}
                   </select>
+                </label>
+              )}
 
-                </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <select
+                  name="vehicle"
+                  value={form.vehicle}
+                  onChange={handleChange}
+                  className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-blue-700"
+                >
+                  <option>Maruti Dzire</option>
+                  <option>Maruti Ertiga</option>
+                  <option>Toyota Rumion</option>
+                  <option>Toyota Innova Crysta</option>
+                  <option>Tempo Traveller</option>
+                  <option>Any Suitable Vehicle</option>
+                </select>
 
+                <input
+                  name="details"
+                  value={form.details}
+                  onChange={handleChange}
+                  placeholder="Extra Requirement"
+                  className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-blue-700"
+                />
               </div>
-
-              {/* 4 CONTACT */}
-
-              <div>
-
-                <p className="mb-2 text-xs font-black text-slate-800">
-                  4. Your Contact
-                </p>
-
-                <div className="grid grid-cols-2 gap-3">
-
-                  <Field
-                    label="NAME"
-                    placeholder="Your name"
-                    value={form.name}
-                    onChange={(v) =>
-                      updateForm(
-                        "name",
-                        v
-                      )
-                    }
-                  />
-
-                  <Field
-                    label="MOBILE"
-                    placeholder="10-digit number"
-                    type="tel"
-                    value={form.mobile}
-                    onChange={(v) =>
-                      updateForm(
-                        "mobile",
-                        v
-                          .replace(/\D/g, "")
-                          .slice(0, 10)
-                      )
-                    }
-                  />
-
-                </div>
-
-              </div>
-
-              {/* SUMMARY */}
-
-              <div className="rounded-xl bg-slate-50 p-3 text-[10px] leading-4 text-slate-500">
-
-                <b className="text-slate-700">
-                  Your enquiry:
-                </b>{" "}
-
-                {form.tripType}
-
-                {form.pickup
-                  ? ` • ${form.pickup}`
-                  : ""}
-
-                {form.destination
-                  ? ` → ${form.destination}`
-                  : ""}
-
-                {form.tripType === "Round Trip"
-                  ? ` → ${
-                      form.returnTo ||
-                      form.pickup ||
-                      "Return"
-                    }`
-                  : ""}
-
-              </div>
-
-              {/* SUBMIT */}
 
               <button
                 type="submit"
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-sm font-black text-white shadow-lg"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-4 text-sm font-black text-white shadow-md transition hover:bg-green-700"
               >
-
-                <FaWhatsapp className="h-5 w-5" />
-
-                Get Fare on WhatsApp
-
+                <MessageCircle size={19} />
+                SEND ENQUIRY ON WHATSAPP
+                <ArrowRight size={17} />
               </button>
 
+              <p className="text-center text-[10px] leading-4 text-slate-400">
+                Enquiry only. Booking is confirmed after fare and availability confirmation.
+              </p>
             </form>
-
           </div>
-
         </div>
-      )}
+      </section>
 
-      {/* PAGE CSS */}
+      {/* QUICK TRUST BAR */}
+      <section className="border-b border-slate-100 bg-white">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-3 px-4 py-4 text-center sm:grid-cols-4 sm:px-6">
+          {[
+            ["Since 2023", "Travel Experience"],
+            ["4–7+1", "Seating Options"],
+            ["Nagpur", "Local Taxi Service"],
+            ["All India", "Outstation Enquiries"],
+          ].map(([title, desc]) => (
+            <div key={title}>
+              <p className="text-lg font-black text-blue-950 sm:text-xl">{title}</p>
+              <p className="text-[11px] text-slate-500">{desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
 
-      <style jsx global>{`
-        html {
-          scroll-behavior: smooth;
-        }
 
-        body {
-          margin: 0;
-          overflow-x: hidden;
-        }
+{/* SERVICES */}
+<section
+  id="services"
+  className="scroll-mt-20 bg-slate-50 px-3 py-6 sm:px-6 sm:py-9"
+>
+  <div className="mx-auto max-w-7xl">
 
-        /* Hide only the main website navigation
-           while Google Ads landing page is active. */
-        body:has(.google-ads-page) header,
-        body:has(.google-ads-page) nav {
-          display: none !important;
-        }
-
-        body:has(.google-ads-page) {
-          padding-top: 0 !important;
-        }
-
-        .hide-scrollbar {
-          scrollbar-width: none;
-          -ms-overflow-style: none;
-        }
-
-        .hide-scrollbar::-webkit-scrollbar {
-          display: none;
-        }
-
-        .ads-reveal {
-          opacity: 0;
-          transform: translateY(20px);
-          transition:
-            opacity 0.6s ease,
-            transform 0.6s cubic-bezier(.22,1,.36,1);
-        }
-
-        .ads-reveal.ads-visible {
-          opacity: 1;
-          transform: translateY(0);
-        }
-
-        @media (max-width: 640px) {
-          input,
-          select,
-          button {
-            font-size: 16px;
-          }
-
-          * {
-            -webkit-tap-highlight-color: transparent;
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          html {
-            scroll-behavior: auto;
-          }
-
-          .ads-reveal {
-            opacity: 1;
-            transform: none;
-            transition: none;
-          }
-        }
-      `}</style>
-
-    </main>
-  );
-}
-
-/* =========================================================
-   COMPONENTS
-========================================================= */
-
-function MiniTrust({
-  icon,
-  title,
-  text,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  text: string;
-}) {
-  return (
-    <div className="rounded-xl border border-white/10 bg-black/20 px-2 py-2.5 text-center backdrop-blur">
-
-      <div className="mx-auto flex w-fit text-yellow-400">
-        {icon}
+    {/* SECTION HEADING */}
+    <div className="mb-4 flex items-end justify-between gap-2">
+      <div>
+        <p className="text-[10px] font-black tracking-[0.18em] text-blue-700">
+          OUR SERVICES
+        </p>
+        <h2 className="mt-1 text-xl font-black leading-tight text-blue-950 sm:text-3xl">
+          Travel Services We Offer
+        </h2>
+        <p className="mt-1 text-[11px] text-slate-500 sm:text-sm">
+          Complete travel solutions from Nagpur.
+        </p>
       </div>
+    </div>
 
-      <p className="mt-1 text-[10px] font-black">
-        {title}
-      </p>
+    {/* COMPACT IMAGE SERVICE CARDS */}
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
 
-      <p className="text-[9px] text-blue-100">
-        {text}
-      </p>
+      {services.map((service) => {
+        const serviceImages: Record<string, string> = {
+        "Airport Taxi": "/services/airport-taxi.webp",
+        "Local Car Rental": "/services/cab-local.webp",
+        "Outstation Taxi": "/services/outstation-taxi.webp",
+        "Family Tours": "/services/tempo-traveller.webp",
+        "Jungle Safari Trips": "/services/tour-packages.webp",
+        "Corporate Travel": "/services/corporate-travel.webp",
+        };
+
+        const Icon = service.icon;
+
+        return (
+          <div
+            key={service.title}
+            className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
+          >
+            {/* SERVICE IMAGE */}
+            <div className="relative h-[100px] overflow-hidden bg-slate-200 sm:h-36">
+              <img
+                src={serviceImages[service.title]}
+                alt={service.title}
+                loading="lazy"
+                className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+              />
+
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/50 to-transparent" />
+
+              <div className="absolute bottom-2 left-2 flex h-8 w-8 items-center justify-center rounded-lg bg-white text-blue-950 shadow">
+                <Icon size={17} />
+              </div>
+            </div>
+
+            {/* SERVICE DETAILS */}
+            <div className="p-2.5 sm:p-4">
+              <h3 className="text-[12px] font-black leading-snug text-blue-950 sm:text-base">
+                {service.title}
+              </h3>
+
+              <p className="mt-1 line-clamp-2 min-h-[30px] text-[10px] leading-[15px] text-slate-500 sm:min-h-[40px] sm:text-xs sm:leading-5">
+                {service.description}
+              </p>
+
+              <button
+                onClick={() =>
+                  openWhatsApp(
+                    `Hello RC Tours & Travels! I want to enquire about ${service.title}. Please share details and fare.`
+                  )
+                }
+                className="mt-2 inline-flex items-center gap-1 text-[11px] font-extrabold text-blue-800 hover:text-green-700 sm:text-xs"
+              >
+                Enquire Now
+                <ArrowRight size={13} />
+              </button>
+            </div>
+          </div>
+        );
+      })}
 
     </div>
-  );
-}
+  </div>
+</section>
 
-function TrustStat({
-  number,
-  label,
-  icon,
-}: {
-  number: string;
-  label: string;
-  icon: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col items-center border-r border-slate-100 px-1 py-3 text-center last:border-r-0">
 
-      <div className="text-blue-700">
-        {icon}
-      </div>
+{/* FLEET */}
+<section
+  id="fleet"
+  className="scroll-mt-20 bg-slate-50 px-3 py-6 sm:px-6 sm:py-10"
+>
+  <div className="mx-auto max-w-7xl">
 
-      <p className="mt-0.5 text-base font-black">
-        {number}
+    {/* SECTION HEADING */}
+    <div className="mb-5 text-center">
+      <p className="text-[10px] font-black tracking-[0.2em] text-blue-700">
+        OUR PREMIUM CAR FLEET
       </p>
 
-      <p className="text-[9px] text-slate-500">
-        {label}
-      </p>
-
-    </div>
-  );
-}
-
-function SectionHeading({
-  eyebrow,
-  title,
-  text,
-}: {
-  eyebrow: string;
-  title: string;
-  text: string;
-}) {
-  return (
-    <div>
-
-      <p className="text-[10px] font-black tracking-[.18em] text-blue-700">
-        {eyebrow}
-      </p>
-
-      <h2 className="mt-1.5 text-2xl font-black leading-tight tracking-tight sm:text-4xl">
-        {title}
+      <h2 className="mt-1 text-xl font-black leading-tight text-blue-950 sm:text-3xl">
+        Choose Your Perfect Car
       </h2>
 
-      <p className="mt-1.5 max-w-2xl text-xs leading-5 text-slate-600 sm:text-sm">
-        {text}
+      <p className="mx-auto mt-1 max-w-xl text-[11px] leading-5 text-slate-500 sm:text-sm">
+        Comfortable chauffeur-driven cars for local rental,
+        airport transfers and outstation journeys.
       </p>
+    </div>
+
+    {/* FOUR CAR GRID */}
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+
+      {fleet.map((car) => (
+        <article
+          key={car.name}
+          className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
+        >
+
+          {/* CAR IMAGE */}
+          <div className="relative h-[112px] overflow-hidden bg-slate-100 sm:h-40">
+            <img
+              src={car.image}
+              alt={`${car.name} taxi rental in Nagpur`}
+              loading="lazy"
+              className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            />
+
+            {/* CATEGORY */}
+            <span className="absolute left-2 top-2 rounded-full bg-blue-950 px-2.5 py-1 text-[8px] font-black tracking-wider text-white sm:text-[9px]">
+              {car.type}
+            </span>
+
+            {/* SEATING */}
+            <span className="absolute bottom-2 right-2 rounded-md bg-white px-2 py-1 text-[10px] font-black text-blue-950 shadow">
+              {car.seats}
+            </span>
+          </div>
+
+          {/* CAR DETAILS */}
+          <div className="p-2.5 sm:p-4">
+
+            <h3 className="text-[12px] font-black leading-snug text-blue-950 sm:text-base">
+              {car.name}
+            </h3>
+
+            <p className="mt-1 line-clamp-2 min-h-[30px] text-[10px] leading-[15px] text-slate-500 sm:min-h-[38px] sm:text-xs sm:leading-5">
+              {car.description}
+            </p>
+
+            {/* OUTSTATION RATE */}
+            <div className="mt-2 rounded-lg bg-blue-50 px-2.5 py-2 sm:px-3 sm:py-2.5">
+              <p className="text-[8px] font-bold uppercase tracking-wider text-slate-500 sm:text-[9px]">
+                Outstation Starting Rate
+              </p>
+
+              <div className="mt-0.5 flex items-baseline gap-1">
+                <span className="text-lg font-black leading-tight text-blue-950 sm:text-2xl">
+                  {car.rate}
+                </span>
+                <span className="text-[10px] font-bold text-blue-950">
+                  /km
+                </span>
+              </div>
+            </div>
+
+            {/* FEATURES */}
+            <ul className="mt-2 space-y-1">
+              {car.features.slice(0, 3).map((feature) => (
+                <li
+                  key={feature}
+                  className="flex items-start gap-1.5 text-[9px] leading-4 text-slate-600 sm:text-[11px]"
+                >
+                  <CheckCircle2
+                    size={12}
+                    className="mt-0.5 shrink-0 text-green-600"
+                  />
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+
+            {/* ENQUIRY BUTTON */}
+            <button
+              onClick={() => enquireVehicle(car.name)}
+              className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg bg-blue-950 px-2 py-2.5 text-[10px] font-black text-white transition hover:bg-blue-800 sm:py-3 sm:text-xs"
+            >
+              Enquire This Car
+              <ArrowRight size={13} />
+            </button>
+
+          </div>
+        </article>
+      ))}
 
     </div>
-  );
-}
 
-function QuickService({
-  active,
-  text,
-  onClick,
-}: {
-  active: boolean;
-  text: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`shrink-0 rounded-full border px-3 py-2 text-[10px] font-black ${
-        active
-          ? "border-blue-700 bg-blue-700 text-white"
-          : "border-slate-200 bg-slate-50 text-slate-600"
-      }`}
-    >
-      {text}
-    </button>
-  );
-}
+    {/* RATE NOTE */}
+    <div className="mt-4 rounded-lg border border-blue-100 bg-white px-3 py-2.5">
+      <p className="text-center text-[9px] leading-4 text-slate-500 sm:text-xs sm:leading-5">
+        Outstation rates are indicative per kilometre. Final fare,
+        minimum running, driver allowance, tolls, parking and applicable
+        charges will be confirmed at booking.
+      </p>
+    </div>
 
-function Field({
-  label,
-  placeholder,
-  value,
-  onChange,
-  type = "text",
-}: {
-  label: string;
-  placeholder: string;
-  value: string;
-  onChange: (value: string) => void;
-  type?: string;
-}) {
-  return (
-    <div>
+    {/* LOCAL RENTAL ENQUIRY */}
+    <div className="mt-3 flex flex-col items-center justify-between gap-2 rounded-xl bg-blue-950 px-4 py-3 text-center sm:flex-row sm:text-left">
+      <div>
+        <h3 className="text-sm font-black text-white">
+          Looking for Local Car Rental?
+        </h3>
+        <p className="mt-0.5 text-[10px] text-blue-100">
+          Ask us about 4, 6, 8 and 12 hour rental packages.
+        </p>
+      </div>
 
-      <label className="mb-1 block text-[11px] font-black text-slate-700">
-        {label}
-      </label>
-
-      <input
-        type={type}
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) =>
-          onChange(e.target.value)
+      <button
+        onClick={() =>
+          openWhatsApp(
+            "Hello RC Tours & Travels! I want to know your local car rental packages for Dzire, Ertiga, Rumion and Innova Crysta. Please share package rates."
+          )
         }
-        className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-      />
-
+        className="shrink-0 rounded-lg bg-amber-400 px-4 py-2.5 text-[10px] font-black text-blue-950 transition hover:bg-amber-300"
+      >
+        GET LOCAL RENTAL FARE →
+      </button>
     </div>
-  );
-}
 
-function LocationField({
-  label,
-  placeholder,
-  value,
-  onChange,
-  icon,
-}: {
-  label: string;
-  placeholder: string;
-  value: string;
-  onChange: (value: string) => void;
-  icon: React.ReactNode;
-}) {
-  return (
-    <div>
+  </div>
+</section>
 
-      <label className="mb-1 block text-[11px] font-black text-slate-700">
-        {label}
-      </label>
+      {/* LOCAL RENTAL PRICING */}
+      <section id="pricing" className="scroll-mt-20 bg-slate-50 px-4 py-9 sm:px-6 sm:py-12">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-6">
+            <p className="text-[10px] font-black tracking-[0.2em] text-blue-700">
+              RENTAL FARE DETAILS
+            </p>
+            <h2 className="mt-1 text-2xl font-black text-blue-950 sm:text-3xl">
+              Local & Outstation Rental Rates
+            </h2>
+            <p className="mt-2 text-xs leading-5 text-slate-500">
+              Understand the package and fare structure before confirming your ride.
+            </p>
+          </div>
 
-      <div className="relative">
+          <div className="grid gap-4 lg:grid-cols-2">
+            {/* LOCAL */}
+            <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+              <div className="flex items-center gap-3">
+                <div className="rounded-lg bg-blue-50 p-2.5 text-blue-900">
+                  <Clock size={22} />
+                </div>
+                <div>
+                  <p className="text-[10px] font-black tracking-wider text-blue-700">NAGPUR CITY</p>
+                  <h3 className="text-lg font-black text-blue-950">Dzire Local Packages</h3>
+                </div>
+              </div>
 
-        <div className="pointer-events-none absolute left-3 top-1/2 flex -translate-y-1/2 text-blue-700">
-          {icon}
+              <p className="mt-3 text-xs leading-5 text-slate-500">
+                Choose a time and kilometre package for your local city travel.
+              </p>
+
+              <div className="mt-4 overflow-hidden rounded-lg border border-slate-200">
+                <div className="grid grid-cols-3 bg-blue-950 px-3 py-2.5 text-[10px] font-black text-white">
+                  <span>PACKAGE</span>
+                  <span>DISTANCE</span>
+                  <span className="text-right">FARE</span>
+                </div>
+                {localPackages.map((item) => (
+                  <div
+                    key={item.duration}
+                    className="grid grid-cols-3 items-center border-t border-slate-100 px-3 py-3"
+                  >
+                    <span className="text-xs font-bold text-slate-700">{item.duration}</span>
+                    <span className="text-xs text-slate-500">{item.distance}</span>
+                    <span className="text-right text-sm font-black text-blue-950">{item.fare}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-3 rounded-lg bg-amber-50 p-3 text-[11px] leading-5 text-amber-950">
+                Extra hours, extra kilometres, parking and other applicable
+                charges are additional. Confirm the package inclusions before booking.
+              </div>
+
+              <button
+                onClick={() => {
+                  setForm((old) => ({ ...old, trip: "Local Rental" }));
+                  document.getElementById("booking")?.scrollIntoView({ behavior: "smooth" });
+                }}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-blue-950 px-4 py-3 text-xs font-black text-white hover:bg-blue-800"
+              >
+                Select Local Rental <ArrowRight size={15} />
+              </button>
+            </div>
+
+            {/* OUTSTATION */}
+            <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+              <div className="flex items-center gap-3">
+                <div className="rounded-lg bg-amber-50 p-2.5 text-amber-700">
+                  <Route size={22} />
+                </div>
+                <div>
+                  <p className="text-[10px] font-black tracking-wider text-blue-700">OUTSTATION TRAVEL</p>
+                  <h3 className="text-lg font-black text-blue-950">Per KM Vehicle Rates</h3>
+                </div>
+              </div>
+
+              <p className="mt-3 text-xs leading-5 text-slate-500">
+                Indicative vehicle rates for outstation enquiries from Nagpur.
+              </p>
+
+              <div className="mt-4 space-y-2">
+                {[
+                  ["Maruti Dzire", "4+1", "₹12/km"],
+                  ["Maruti Ertiga", "6+1", "₹14/km"],
+                  ["Toyota Rumion", "6+1", "₹15/km"],
+                  ["Innova Crysta", "7+1", "₹18/km"],
+                ].map(([name, seats, rate]) => (
+                  <div key={name} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-3">
+                    <div>
+                      <p className="text-xs font-black text-blue-950">{name}</p>
+                      <p className="text-[10px] text-slate-500">{seats} Seater</p>
+                    </div>
+                    <p className="text-base font-black text-blue-950">{rate}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-3 rounded-lg bg-amber-50 p-3 text-[11px] leading-5 text-amber-950">
+                Final chargeable kilometres, minimum running, driver allowance
+                and route expenses must be confirmed in your quotation.
+              </div>
+
+              <button
+                onClick={() => openWhatsApp("Hello RC Tours & Travels! Please share an outstation taxi quotation from Nagpur. Confirm the vehicle rate, chargeable kilometres, driver allowance and extra charges.")}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-blue-950 px-4 py-3 text-xs font-black text-white hover:bg-blue-800"
+              >
+                Get Outstation Quotation <ArrowRight size={15} />
+              </button>
+            </div>
+          </div>
+
+          {/* CHARGE DETAILS */}
+          <div className="mt-4 rounded-xl bg-[#081a3b] p-4 text-white sm:p-5">
+            <h3 className="text-base font-black">How is your outstation fare calculated?</h3>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                [Car, "Vehicle Rate", "Applicable per kilometre rate"],
+                [CalendarDays, "Driver Allowance", "₹300 per outstation day"],
+                [Wallet, "Extra Expenses", "Toll, parking and permits"],
+                [Route, "Trip Distance", "Chargeable route kilometres"],
+              ].map(([Icon, title, description]) => {
+                const DetailIcon = Icon as typeof Car;
+                return (
+                  <div key={String(title)} className="flex gap-2 rounded-lg border border-white/10 bg-white/[0.07] p-3">
+                    <DetailIcon size={19} className="shrink-0 text-amber-400" />
+                    <div>
+                      <p className="text-xs font-black">{String(title)}</p>
+                      <p className="mt-1 text-[10px] leading-4 text-slate-300">{String(description)}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mt-4 border-t border-white/15 pt-3 text-[11px] leading-5 text-slate-300">
+              <p>• One-way trips may be billed on a return-distance basis.</p>
+              <p>• Toll, parking, state permits, entry fees and other applicable charges are extra.</p>
+              <p>• Night halt or route-specific charges may apply where relevant.</p>
+              <p>• Confirm the complete quotation and trip conditions before booking.</p>
+            </div>
+          </div>
         </div>
+      </section>
 
-        <input
-          type="text"
-          value={value}
-          placeholder={placeholder}
-          onChange={(e) =>
-            onChange(e.target.value)
-          }
-          className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm outline-none placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-        />
+      {/* AIRPORT SERVICE */}
+      <section className="bg-white px-4 py-9 sm:px-6 sm:py-12">
+        <div className="mx-auto grid max-w-7xl items-center gap-5 md:grid-cols-2">
+          <div className="overflow-hidden rounded-xl">
+            <img
+              src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1000&q=85"
+              alt="Airport transfer service"
+              loading="lazy"
+              className="h-52 w-full object-cover sm:h-64"
+            />
+          </div>
 
-      </div>
-
-    </div>
-  );
-}
-
-function ServiceCard({
-  title,
-  text,
-  image,
-  active,
-  onClick,
-}: {
-  title: string;
-  text: string;
-  image: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`w-[235px] shrink-0 overflow-hidden rounded-[22px] border text-left shadow-sm ${
-        active
-          ? "border-blue-600 ring-2 ring-blue-100"
-          : "border-slate-200"
-      }`}
-    >
-
-      <div className="relative h-32 overflow-hidden">
-
-        <img
-          src={image}
-          alt={title}
-          className="h-full w-full object-cover"
-          loading="lazy"
-        />
-
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent" />
-
-        <p className="absolute bottom-3 left-3 text-sm font-black text-white">
-          {title}
-        </p>
-
-      </div>
-
-      <div className="flex items-center justify-between bg-white p-3">
-
-        <span className="text-[10px] text-slate-500">
-          {text}
-        </span>
-
-        <ArrowRight className="h-4 w-4 text-blue-700" />
-
-      </div>
-
-    </button>
-  );
-}
-
-function TrustPoint({
-  title,
-  text,
-}: {
-  title: string;
-  text: string;
-}) {
-  return (
-    <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-
-      <div className="flex items-center gap-2">
-
-        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500">
-          <Check className="h-3.5 w-3.5" />
+          <div>
+            <p className="text-[10px] font-black tracking-[0.2em] text-blue-700">
+              NAGPUR AIRPORT TAXI
+            </p>
+            <h2 className="mt-2 text-2xl font-black text-blue-950 sm:text-3xl">
+              Airport Pickup & Drop
+            </h2>
+            <p className="mt-3 text-sm leading-6 text-slate-500">
+              Book a suitable car for arrivals, departures, family travel
+              and business visits at Dr. Babasaheb Ambedkar International Airport, Nagpur.
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              {[
+                "Pickup & drop",
+                "Advance booking",
+                "Family car options",
+                "Flight detail coordination",
+              ].map((item) => (
+                <div key={item} className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                  <CheckCircle2 size={15} className="shrink-0 text-green-600" />
+                  {item}
+                </div>
+              ))}
+            </div>
+            <button
+              onClick={() => {
+                setForm((old) => ({ ...old, trip: "Airport Transfer" }));
+                document.getElementById("booking")?.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="mt-5 flex items-center gap-2 rounded-lg bg-blue-950 px-5 py-3 text-xs font-black text-white hover:bg-blue-800"
+            >
+              Enquire Airport Taxi <ArrowRight size={15} />
+            </button>
+          </div>
         </div>
+      </section>
 
-        <p className="text-xs font-black">
-          {title}
-        </p>
 
-      </div>
+{/* WHY CHOOSE RC */}
+<section
+  id="about"
+  className="scroll-mt-20 bg-[#081a3b] px-3 py-7 text-white sm:px-6 sm:py-10"
+>
+  <div className="mx-auto max-w-7xl">
 
-      <p className="mt-1 pl-8 text-[10px] leading-4 text-blue-200">
-        {text}
+    {/* HEADING */}
+    <div className="mb-5 text-center sm:mb-7">
+      <p className="text-[10px] font-black tracking-[0.2em] text-amber-400">
+        WHY RC TOURS & TRAVELS
       </p>
 
+      <h2 className="mt-1 text-xl font-black leading-tight sm:text-3xl">
+        Your Journey. Our Priority.
+      </h2>
+
+      <p className="mx-auto mt-2 max-w-xl text-[11px] leading-5 text-slate-300 sm:text-sm">
+        Reliable chauffeur-driven travel solutions from Nagpur
+        for local journeys, airport transfers and outstation trips.
+      </p>
     </div>
-  );
-}
 
-function PaymentBox({
-  icon,
-  title,
-}: {
-  icon: React.ReactNode;
-  title: string;
-}) {
-  return (
-    <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
+    {/* BENEFITS GRID */}
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
 
-      <div className="text-blue-700">
-        {icon}
+      {[
+        {
+          icon: ShieldCheck,
+          title: "Chauffeur-Driven Travel",
+          description: "Driver included with your booked vehicle.",
+        },
+        {
+          icon: Car,
+          title: "Multiple Car Options",
+          description: "Dzire, Ertiga, Rumion and Innova Crysta.",
+        },
+        {
+          icon: MapPin,
+          title: "Nagpur-Based Service",
+          description: "Pickup and drop support across Nagpur.",
+        },
+        {
+          icon: Headphones,
+          title: "Booking Assistance",
+          description: "Discuss your travel plan by call or WhatsApp.",
+        },
+        {
+          icon: Wallet,
+          title: "Fare Transparency",
+          description: "Understand applicable charges before booking.",
+        },
+        {
+          icon: Luggage,
+          title: "Right Vehicle Selection",
+          description: "Choose according to passengers and luggage.",
+        },
+      ].map((benefit) => {
+        const BenefitIcon = benefit.icon;
+
+        return (
+          <div
+            key={benefit.title}
+            className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.07] p-3 transition hover:border-amber-400/40 hover:bg-white/10 sm:gap-4 sm:p-4"
+          >
+            {/* ICON */}
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-400/10 text-amber-400 sm:h-11 sm:w-11">
+              <BenefitIcon size={19} strokeWidth={2.2} />
+            </div>
+
+            {/* TEXT */}
+            <div className="min-w-0">
+              <h3 className="text-[11px] font-black leading-snug text-white sm:text-sm">
+                {benefit.title}
+              </h3>
+
+              <p className="mt-1 text-[9px] leading-[15px] text-slate-300 sm:text-xs sm:leading-5">
+                {benefit.description}
+              </p>
+            </div>
+          </div>
+        );
+      })}
+
+    </div>
+
+    {/* BOTTOM TRUST MESSAGE */}
+    <div className="mt-4 flex flex-col items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-3 sm:flex-row sm:px-5">
+      <div className="text-center sm:text-left">
+        <p className="text-xs font-black text-white sm:text-sm">
+          Planning your next journey?
+        </p>
+        <p className="mt-1 text-[10px] text-slate-300 sm:text-xs">
+          Contact RC Tours & Travels for vehicle availability and fare.
+        </p>
       </div>
 
-      <span className="text-xs font-black">
-        {title}
-      </span>
-
+      <button
+        onClick={() =>
+          openWhatsApp(
+            "Hello RC Tours & Travels! I want to plan a journey from Nagpur. Please help me with vehicle availability and fare."
+          )
+        }
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-amber-400 px-4 py-2.5 text-[11px] font-black text-blue-950 transition hover:bg-amber-300 sm:w-auto"
+      >
+        PLAN YOUR JOURNEY
+        <ArrowRight size={14} />
+      </button>
     </div>
+
+  </div>
+</section>
+
+
+      {/* DESTINATIONS */}
+      <section className="bg-slate-50 px-4 py-7 sm:px-6 sm:py-9">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-4">
+            <p className="text-[10px] font-black tracking-[0.2em] text-blue-700">
+              TRAVEL FROM NAGPUR
+            </p>
+            <h2 className="mt-1 text-xl font-black text-blue-950 sm:text-3xl">
+              Popular Travel Destinations
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Explore popular destinations with RC Tours & Travels.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+            {destinations.map((place) => (
+              <button
+                key={place}
+                type="button"
+                onClick={() =>
+                  openWhatsApp(
+                    `Hello RC Tours & Travels! I want to plan a trip from Nagpur to ${place}. Please share vehicle options, availability and complete fare details.`
+                  )
+                }
+                className="flex min-h-[52px] items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-left transition hover:border-blue-300 hover:shadow-sm"
+              >
+                <span className="text-xs font-bold text-blue-950">
+                  {place}
+                </span>
+                <ArrowRight size={14} className="shrink-0 text-blue-700" />
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* BOOKING STEPS */}
+      <section className="bg-white px-4 py-7 sm:px-6 sm:py-9">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-4">
+            <p className="text-[10px] font-black tracking-[0.2em] text-blue-700">
+              EASY BOOKING
+            </p>
+            <h2 className="mt-1 text-xl font-black text-blue-950 sm:text-3xl">
+              Book in 4 Simple Steps
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+            {[
+              ["01", "Share Your Trip", "Pickup, destination and travel date."],
+              ["02", "Choose Your Car", "Dzire, Ertiga, Rumion or Crysta."],
+              ["03", "Get Your Fare", "Receive availability and fare quotation."],
+              ["04", "Confirm Booking", "Confirm after agreeing to the terms."],
+            ].map(([number, title, description]) => (
+              <div
+                key={number}
+                className="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4"
+              >
+                <span className="text-xl font-black text-amber-500">
+                  {number}
+                </span>
+                <h3 className="mt-1 text-xs font-black text-blue-950 sm:text-sm">
+                  {title}
+                </h3>
+                <p className="mt-1 text-[10px] leading-4 text-slate-500 sm:text-xs sm:leading-5">
+                  {description}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section
+        id="faq"
+        className="scroll-mt-20 bg-slate-50 px-4 py-7 sm:px-6 sm:py-9"
+      >
+        <div className="mx-auto max-w-3xl">
+          <div className="mb-4">
+            <p className="text-[10px] font-black tracking-[0.2em] text-blue-700">
+              CUSTOMER HELP
+            </p>
+            <h2 className="mt-1 text-xl font-black text-blue-950 sm:text-3xl">
+              Frequently Asked Questions
+            </h2>
+          </div>
+
+          <div className="space-y-2">
+            {faqs.map((faq, index) => (
+              <div
+                key={faq.q}
+                className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+              >
+                <button
+                  type="button"
+                  onClick={() =>
+                    setOpenFaq(openFaq === index ? null : index)
+                  }
+                  className="flex w-full items-center justify-between gap-3 px-3.5 py-3.5 text-left sm:px-4"
+                  aria-expanded={openFaq === index}
+                >
+                  <span className="text-xs font-bold leading-5 text-blue-950 sm:text-sm">
+                    {faq.q}
+                  </span>
+
+                  <ChevronDown
+                    size={17}
+                    className={`shrink-0 text-blue-800 transition-transform ${
+                      openFaq === index ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {openFaq === index && (
+                  <div className="border-t border-slate-100 px-3.5 py-3 text-xs leading-5 text-slate-600 sm:px-4 sm:text-sm">
+                    {faq.a}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* FINAL LEAD CTA */}
+      <section className="bg-amber-400 px-4 py-7 text-center sm:px-6 sm:py-10">
+        <div className="mx-auto max-w-3xl">
+          <p className="text-[10px] font-black tracking-[0.2em] text-blue-950">
+            READY TO BOOK YOUR RIDE?
+          </p>
+
+          <h2 className="mt-2 text-2xl font-black leading-tight text-blue-950 sm:text-4xl">
+            Need a Taxi in Nagpur?
+            <span className="block">Talk to RC Tours & Travels.</span>
+          </h2>
+
+          <p className="mx-auto mt-2 max-w-xl text-xs leading-5 text-blue-950/80 sm:text-sm">
+            Share your travel plan and get vehicle availability and a
+            complete fare quotation from our team.
+          </p>
+
+          <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={callNow}
+              className="flex items-center justify-center gap-2 rounded-xl bg-blue-950 px-6 py-3.5 text-xs font-black text-white transition hover:bg-blue-900"
+            >
+              <Phone size={17} />
+              CALL NOW
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                openWhatsApp(
+                  "Hello RC Tours & Travels! I want to book a taxi in Nagpur. Please help me with vehicle availability and fare details."
+                )
+              }
+              className="flex items-center justify-center gap-2 rounded-xl bg-green-700 px-6 py-3.5 text-xs font-black text-white transition hover:bg-green-800"
+            >
+              <MessageCircle size={17} />
+              WHATSAPP NOW
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* FOOTER */}
+      <footer className="bg-[#061329] px-4 pb-24 pt-7 text-white sm:px-6 sm:pb-7 sm:pt-9">
+        <div className="mx-auto grid max-w-7xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
+
+          {/* BRAND AND LOGO */}
+          <div>
+            <div className="flex items-center gap-3">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1.5">
+                <img
+                  src="/logo.webp"
+                  alt="RC Tours & Travels"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+
+              <div>
+                <h2 className="text-sm font-black tracking-wide">
+                  RC TOURS & TRAVELS
+                </h2>
+                <p className="mt-1 text-[9px] font-bold tracking-wider text-cyan-300">
+                  YOUR JOURNEY, OUR RESPONSIBILITY
+                </p>
+              </div>
+            </div>
+
+            <p className="mt-3 max-w-sm text-xs leading-5 text-slate-300">
+              Your trusted taxi and travel partner in Nagpur since 2018.
+              Chauffeur-driven car rental, local taxi, airport transfers,
+              outstation journeys and family tours.
+            </p>
+          </div>
+
+          {/* QUICK LINKS */}
+          <div>
+            <h3 className="text-xs font-black tracking-wider text-amber-400">
+              QUICK LINKS
+            </h3>
+
+            <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-slate-300">
+              <a href="#services" className="transition hover:text-amber-400">
+                Services
+              </a>
+              <a href="#fleet" className="transition hover:text-amber-400">
+                Our Fleet
+              </a>
+              <a href="#pricing" className="transition hover:text-amber-400">
+                Rental Rates
+              </a>
+              <a href="#booking" className="transition hover:text-amber-400">
+                Book Taxi
+              </a>
+              <a href="#about" className="transition hover:text-amber-400">
+                Why Choose Us
+              </a>
+              <a href="#faq" className="transition hover:text-amber-400">
+                FAQs
+              </a>
+            </div>
+          </div>
+
+          {/* CONTACT DETAILS */}
+          <div>
+            <h3 className="text-xs font-black tracking-wider text-amber-400">
+              CONTACT DETAILS
+            </h3>
+
+            <div className="mt-3 space-y-3 text-xs leading-5 text-slate-300">
+              <div className="flex items-start gap-2">
+                <MapPin
+                  size={16}
+                  className="mt-0.5 shrink-0 text-amber-400"
+                />
+                <span>
+                  No. 171, Umred Road, Near Maruti Mandir, Dighori,
+                  Nagpur, Maharashtra 440034
+                </span>
+              </div>
+
+              <a
+                href="tel:+919172271464"
+                className="flex items-center gap-2 transition hover:text-white"
+              >
+                <Phone size={15} className="shrink-0 text-amber-400" />
+                +91 91722 71464
+              </a>
+
+              <a
+                href="https://wa.me/919172271464"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 transition hover:text-white"
+              >
+                <MessageCircle
+                  size={15}
+                  className="shrink-0 text-amber-400"
+                />
+                WhatsApp Booking
+              </a>
+
+              <a
+                href="mailto:rupesh.rctoursandtravels@gmail.com"
+                className="flex items-start gap-2 break-all transition hover:text-white"
+              >
+                <MessageCircle
+                  size={15}
+                  className="mt-0.5 shrink-0 text-amber-400"
+                />
+                rupesh.rctoursandtravels@gmail.com
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div className="mx-auto mt-6 max-w-7xl border-t border-white/10 pt-4 text-center text-[10px] leading-5 text-slate-500">
+          © {new Date().getFullYear()} RC Tours & Travels. All Rights Reserved.
+          <p>
+            Vehicle availability and rental fares are subject to confirmation.
+          </p>
+        </div>
+      </footer>
+
+      {/* MOBILE STICKY CALL & WHATSAPP */}
+      <div className="fixed inset-x-0 bottom-0 z-[60] grid grid-cols-2 gap-2 border-t border-slate-200 bg-white p-2 shadow-[0_-4px_18px_rgba(0,0,0,0.12)] sm:hidden">
+        <button
+          type="button"
+          onClick={callNow}
+          className="flex items-center justify-center gap-2 rounded-lg bg-blue-950 py-3 text-xs font-black text-white active:scale-[0.98]"
+        >
+          <Phone size={17} />
+          CALL NOW
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            openWhatsApp(
+              "Hello RC Tours & Travels! I want to enquire about taxi booking in Nagpur."
+            )
+          }
+          className="flex items-center justify-center gap-2 rounded-lg bg-green-600 py-3 text-xs font-black text-white active:scale-[0.98]"
+        >
+          <MessageCircle size={17} />
+          WHATSAPP
+        </button>
+      </div>
+    </main>
   );
 }

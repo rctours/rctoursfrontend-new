@@ -1,54 +1,72 @@
 import type { Metadata } from "next";
 
+const PAGE_URL =
+  "https://www.rctoursandtravels.in/nagpur-airport-taxi";
+
 export const metadata: Metadata = {
   title:
-    "Nagpur Airport Taxi Service | Airport Pickup & Drop | RC Tours & Travels",
+    "Nagpur Airport Taxi | Airport Cab Service in Nagpur",
 
   description:
-    "Book Nagpur Airport taxi service with RC Tours & Travels. 24x7 airport pickup and drop, clean cars, professional drivers and affordable fares.",
+    "Book a reliable Nagpur Airport Taxi for airport pickup and drop, airport transfers, local travel and outstation trips. RC Tours & Travels offers comfortable cars, professional drivers and easy online booking.",
 
   keywords: [
     "Nagpur Airport Taxi",
-    "Nagpur Airport Cab",
-    "Nagpur Airport Pickup",
-    "Nagpur Airport Drop",
     "Airport Taxi Nagpur",
+    "Nagpur Airport Cab",
+    "Nagpur Airport Taxi Service",
+    "Airport Cab Service in Nagpur",
+    "Airport Pickup Nagpur",
+    "Airport Drop Nagpur",
     "Nagpur Airport Transfer",
-    "Dr Babasaheb Ambedkar Airport Taxi",
-    "Nagpur Taxi Service",
-    "Cab Service in Nagpur",
-    "RC Tours and Travels",
+    "Taxi to Nagpur Airport",
+    "Taxi from Nagpur Airport",
+    "Cab from Nagpur Airport",
+    "Nagpur Cab Service",
+    "RC Tours & Travels",
   ],
 
   alternates: {
-    canonical: "https://www.rctoursandtravels.in/nagpur-airport-taxi",
+    canonical: PAGE_URL,
   },
 
   openGraph: {
-    title: "Nagpur Airport Taxi Service | RC Tours & Travels",
+    title:
+      "Nagpur Airport Taxi | Airport Cab Service in Nagpur",
 
     description:
-      "24x7 Nagpur Airport pickup and drop taxi service at affordable prices.",
+      "Book a reliable Nagpur Airport Taxi for pickup, drop and airport transfers with RC Tours & Travels.",
 
-    url: "https://www.rctoursandtravels.in/nagpur-airport-taxi",
+    url: PAGE_URL,
 
     siteName: "RC Tours & Travels",
 
     type: "website",
+
+    locale: "en_IN",
   },
 
   twitter: {
     card: "summary_large_image",
 
-    title: "Nagpur Airport Taxi Service | RC Tours & Travels",
+    title:
+      "Nagpur Airport Taxi | Airport Cab Service in Nagpur",
 
     description:
-      "Reliable airport pickup and drop taxi service in Nagpur.",
+      "Book a reliable Nagpur Airport Taxi for pickup, drop and airport transfers with RC Tours & Travels.",
   },
 
   robots: {
-  index: false,
-  follow: false,
+    index: true,
+    follow: true,
+
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
 };
 
